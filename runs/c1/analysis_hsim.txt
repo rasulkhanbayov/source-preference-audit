@@ -1,0 +1,9 @@
+Unseen-pair shift p=1 − p=0 per seed [query-bootstrap CI], mean±std; zero-shot PR_H; nDCG@10 (mean over p,seeds)
+fiqa_llama      contriever      zsPR nan  PR(p=0) 0.612  -0.136[-0.155,-0.115]  -0.054[-0.070,-0.037]  -0.046[-0.063,-0.029]  mean -0.079±0.050  signs 0+/3-  nDCG 0.294
+fiqa_llama      contriever_cos  zsPR 0.362  PR(p=0) 0.544  -0.030[-0.048,-0.012]  -0.025[-0.041,-0.008]  +0.008[-0.011,+0.026]  mean -0.016±0.020  signs 1+/2-  nDCG 0.298
+fiqa_llama      e5unsup         zsPR nan  PR(p=0) 0.560  +0.033[+0.016,+0.050]  +0.046[+0.028,+0.067]  +0.037[+0.019,+0.056]  mean +0.039±0.007  signs 3+/0-  nDCG 0.366
+fiqa_llama      simcse          zsPR 0.629  PR(p=0) 0.537  -0.025[-0.043,-0.008]  -0.018[-0.036,-0.001]  -0.003[-0.021,+0.014]  mean -0.015±0.012  signs 0+/3-  nDCG 0.205
+nfcorpus_llama  contriever      zsPR nan  PR(p=0) 0.490  -0.034[-0.047,-0.021]  +0.047[+0.035,+0.058]  +0.019[+0.006,+0.031]  mean +0.011±0.041  signs 2+/1-  nDCG 0.323
+nfcorpus_llama  contriever_cos  zsPR 0.356  PR(p=0) 0.473  +0.048[+0.037,+0.059]  +0.050[+0.038,+0.063]  +0.042[+0.031,+0.053]  mean +0.047±0.004  signs 3+/0-  nDCG 0.321
+nfcorpus_llama  e5unsup         zsPR nan  PR(p=0) 0.416  +0.133[+0.116,+0.150]  +0.125[+0.107,+0.141]  +0.111[+0.093,+0.128]  mean +0.123±0.011  signs 3+/0-  nDCG 0.358
+nfcorpus_llama  simcse          zsPR 0.629  PR(p=0) 0.523  +0.021[+0.009,+0.033]  +0.010[-0.002,+0.022]  +0.010[-0.002,+0.022]  mean +0.014±0.006  signs 3+/0-  nDCG 0.236

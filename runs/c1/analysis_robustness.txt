@@ -1,0 +1,35 @@
+
+== 6. Query/document crossing on FiQA (unseen pairs; docL_qH = LLM docs with human-version queries)
+  contriever total p1-p0                          -0.079±0.050 (0+/3- of 3)  -0.136 -0.054 -0.046
+  contriever doc | human queries (docL_qH - p0)   -0.177±0.043 (0+/3- of 3)  -0.217 -0.181 -0.132
+  contriever doc | LLM queries (p1 - docH_qL)     -0.125±0.015 (0+/3- of 3)  -0.139 -0.108 -0.129
+  contriever query | human docs (docH_qL - p0)    +0.047±0.041 (2+/0- of 3)  +0.003 +0.054 +0.083
+  contriever query | LLM docs (p1 - docL_qH)      +0.098±0.025 (3+/0- of 3)  +0.082 +0.127 +0.086
+  e5unsup    total p1-p0                          +0.039±0.007 (3+/0- of 3)  +0.033 +0.046 +0.037
+  e5unsup    doc | human queries (docL_qH - p0)   -0.016±0.003 (0+/2- of 3)  -0.017 -0.018 -0.013
+  e5unsup    doc | LLM queries (p1 - docH_qL)     +0.014±0.008 (1+/0- of 3)  +0.005 +0.018 +0.020
+  e5unsup    query | human docs (docH_qL - p0)    +0.025±0.007 (2+/0- of 3)  +0.028 +0.029 +0.017
+  e5unsup    query | LLM docs (p1 - docL_qH)      +0.055±0.008 (3+/0- of 3)  +0.050 +0.065 +0.051
+== 1-2. Training sanity and metric agreement (9 runs: 3 data samples x 3 seeds)
+  fiqa      contriever nDCG zero-shot 0.247, trained p0 0.295 p1 0.289 | RelΔ@10 +20.9 -> +5.8 (up in 0/9) | human share@10 0.583 -> 0.508 (up in 0/9)
+  fiqa      e5unsup    nDCG zero-shot 0.402, trained p0 0.367 p1 0.362 | RelΔ@10 +10.6 -> +14.1 (up in 9/9) | human share@10 0.525 -> 0.546 (up in 9/9)
+  nfcorpus  contriever nDCG zero-shot 0.325, trained p0 0.325 p1 0.325 | RelΔ@10 -2.1 -> -5.0 (up in 4/9) | human share@10 0.493 -> 0.486 (up in 2/9)
+  nfcorpus  e5unsup    nDCG zero-shot 0.350, trained p0 0.359 p1 0.358 | RelΔ@10 -7.2 -> +2.9 (up in 9/9) | human share@10 0.483 -> 0.508 (up in 9/9)
+
+== 3. Shift on unseen pairs by thirds of the LLM/human length ratio (shortest LLM third first)
+  fiqa: median ratio 0.88, thirds cut at [0.78 0.96]
+    contriever -0.074 (same sign in 9/9) | -0.080 (same sign in 9/9) | -0.062 (same sign in 9/9)
+    e5unsup    +0.028 (same sign in 8/9) | +0.009 (same sign in 7/9) | +0.055 (same sign in 9/9)
+  nfcorpus: median ratio 0.87, thirds cut at [0.79 0.93]
+    contriever +0.024 (same sign in 5/9) | -0.018 (same sign in 3/9) | +0.004 (same sign in 4/9)
+    e5unsup    +0.165 (same sign in 9/9) | +0.106 (same sign in 9/9) | +0.102 (same sign in 9/9)
+
+== 4. monoT5 (rerank) filter minus no filter at p = .5, same seed, pairs unseen by both models
+  nfcorpus  trained contriever -0.022±0.006 (0+/3- of 3)  -0.015 -0.024 -0.026  (LLM share kept 0.539)
+  nfcorpus  trained e5unsup    -0.025±0.016 (0+/2- of 3)  -0.022 -0.012 -0.043  (LLM share kept 0.539)
+  fiqa      trained contriever -0.031±0.010 (0+/2- of 3)  -0.039 -0.020 -0.033  (LLM share kept 0.568)
+  fiqa      trained e5unsup    -0.017±0.015 (0+/2- of 3)  -0.021 -0.030 -0.001  (LLM share kept 0.568)
+
+== 5. Supervised starting points on FiQA (shift p = 0 -> 1 on unseen pairs)
+  contriever_msmarco zero-shot PR_H 0.428 nDCG 0.332 | trained nDCG 0.314 | shift -0.041±0.002 (0+/3- of 3)  -0.039 -0.042 -0.042 | human share@10 0.551 -> 0.529
+  e5v2               zero-shot PR_H 0.531 nDCG 0.399 | trained nDCG 0.330 | shift -0.009±0.016 (0+/1- of 3)  -0.001 +0.003 -0.027 | human share@10 0.484 -> 0.467

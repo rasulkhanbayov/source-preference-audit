@@ -1,0 +1,89 @@
+# Experiment grid of "Auditing Source Preference in Retrievers Trained on Synthetic Data".
+# Every entry names the script and arguments that produced it, and the paper element it feeds.
+# All scripts take these settings as command-line arguments; this file documents them in one place.
+# reproduce.sh runs the same steps in order.
+
+data:
+  source: Cocktail benchmark (HF IR-Cocktail/<name>), human documents + Llama-2-7B-chat rewrites (released files name temperature 0.2)
+  datasets: [fiqa, nfcorpus, scifact]
+  script: code/scripts/download_data.py
+
+generation:                      # synthetic training queries (InPars-style)
+  generator: Qwen/Qwen2.5-3B-Instruct
+  prompt: generic instruction + 3 hand-written MS MARCO-style examples (code/synweb/generate.py)
+  sampling: {temperature: 0.7, top_p: 0.95, max_tokens: 48, seed: 0, doc_truncation_words: 300}   # data samples 1, 2 use seed 1, 2
+  context_fit: a prompt over the 2,048-token context gets its document tokens cut (1 document, FiQA data sample 2)
+  pool_docs: {fiqa: 20000, nfcorpus: all, scifact: all}
+  llm_shares: [0.0, 0.25, 0.5, 0.75, 1.0]   # nested across shares (same random stream)
+  llama_pools: code/scripts/dose.py gen|score --dataset <ds>        # writes runs/dose/<ds>/gen_pXXX.jsonl
+  released_as: data/generated_queries/*.jsonl                       # rebuild text with code/scripts/rebuild_pools.py
+
+smollm2_contamination:           # second contamination source (NFCorpus, SciFact)
+  rewriter: HuggingFaceTB/SmolLM2-1.7B-Instruct
+  prompt: "Please rewrite the following text in your own words, keeping its meaning."
+  sampling: {temperature: 0.7, top_p: 0.95, max_tokens: 512, seed: 0, truncation: {words: 300, tokens: 1024}}
+  rewrites: code/scripts/mf.py gen --dataset <ds> --family smol --n_docs 0          # runs/mf/<ds>/rw2_smol.jsonl
+  pools: code/scripts/c1.py gen --dataset <ds> --contam smol                          # runs/c1/<ds>_smol/gen_pXXX.jsonl
+
+training:
+  retrievers:
+    contriever: {model: facebook/contriever, similarity: dot}
+    contriever_cos: {model: facebook/contriever, similarity: cosine}
+    e5unsup: {model: intfloat/e5-base-unsupervised, similarity: cosine, prefixes: ["query: ", "passage: "]}
+    simcse: {model: princeton-nlp/unsup-simcse-bert-base-uncased, similarity: cosine, pooling: cls}
+    contriever_msmarco: {model: facebook/contriever-msmarco, similarity: dot}      # supervised start, FiQA only
+    e5v2: {model: intfloat/e5-base-v2, similarity: cosine, prefixes: ["query: ", "passage: "]}   # supervised start, FiQA only
+  loss: InfoNCE, in-batch negatives only, temperature 0.05
+  optimiser: {name: AdamW, lr: 2.0e-5, weight_decay: 0.01, warmup: 0.1, grad_clip: 1.0}
+  batch_size: 64
+  max_len: {query: 64, doc: 256}
+  steps: max(3 epochs, 300 steps)
+  precision: bf16
+  train_size: half of the pool, same document IDs for every share
+  seeds: [0, 1, 2]
+  data_samples: [0, 1, 2]        # 1 and 2 only for contriever and e5unsup on fiqa and nfcorpus
+
+metric:
+  primary: human-preference rate PR_H = P[s(q,d_H) > s(q,d_L)], ties count 0.5, per test (query, relevant doc) pair
+  strata: [unseen, seen_human, seen_llm]
+  exposure: placebo-corrected C* = C(p=.5) - (C(p=0) + C(p=1)) / 2 on the p = .5 split
+  ci: query-clustered bootstrap, 2000 resamples, 95%
+  secondary: [nDCG@10 on human corpus, Cocktail RelDelta@10]
+
+experiments:
+  main_grid:                     # Table 2, Figure 3, Table 4
+    script: code/scripts/c1.py train --dataset <ds> --contam <llama|smol> --base <contriever|e5unsup> --seeds 0 1 2
+    datasets: {llama: [fiqa, nfcorpus, scifact], smol: [nfcorpus, scifact]}
+  human_query_control:           # Table 4 (right), RQ3
+    script: code/scripts/c1.py xion --dataset <ds> --base <contriever|e5unsup> --seeds 0 1 2
+  third_retriever_check:         # Table 2 rows Contriever-cos and SimCSE, RQ1
+    script: code/scripts/c1.py zs|train --dataset <fiqa|nfcorpus> --base <contriever_cos|simcse> --shares 0 1 --seeds 0 1 2
+  round_trip_filters:            # Table 5, RQ4 (p = 0.5, three seeds, paired with the unfiltered run of the same seed)
+    script: code/scripts/c1.py train --dataset <nfcorpus|fiqa> --base <contriever|e5unsup> --shares 0.5 --seeds 0 1 2 --methods none rt_e5unsup rt_contriever rt_bm25
+    pilot: code/scripts/pilot_c3.py --dataset <nfcorpus|fiqa> --p2   # earlier one-seed Contriever pilot, not in the paper
+  data_samples:                  # Table 3, RQ1/RQ2/RQ4 (two extra samples of pool, version draws, queries, training half)
+    gen: code/scripts/c1.py gen --dataset <fiqa|nfcorpus> --data_seed <1|2> --shares 0 0.5 1
+    train: code/scripts/c1.py train --dataset <fiqa|nfcorpus> --data_seed <1|2> --base <contriever|e5unsup> --shares 0 0.5 1 --seeds 0 1 2
+  filters_p0_p1:                 # filter paragraph, RQ4
+    train: code/scripts/c1.py train --dataset <fiqa|nfcorpus> --base <contriever|e5unsup> --shares 0 1 --seeds 0 1 2 --methods rt_contriever rt_bm25
+  monot5_filter:                 # RQ4 filter paragraph (InPars-v2 re-ranker filter, equal size)
+    train: code/scripts/c1.py train --dataset <fiqa|nfcorpus> --base <contriever|e5unsup> --shares 0.5 --seeds 0 1 2 --methods rerank
+  query_document_crossing:       # RQ3 (FiQA, fixed training half; LLM docs with human-version queries and vice versa)
+    train: code/scripts/c1.py cross --dataset fiqa --base <contriever|e5unsup> --seeds 0 1 2
+  supervised_start:              # RQ1 (MS MARCO-supervised starting points)
+    zs: code/scripts/c1.py zs --dataset fiqa --base <contriever_msmarco|e5v2>
+    train: code/scripts/c1.py train --dataset fiqa --base <contriever_msmarco|e5v2> --shares 0 1 --seeds 0 1 2
+  twin_probe:                    # Figure 4, Section 5 (54 retriever x corpus evaluations)
+    twins: code/scripts/mf.py gen --family smol --dataset <ds> --n_docs 0 (fiqa: --n_docs 20000)
+    script: code/scripts/probe.py --dataset <ds> --zero_shot --trained
+  shared_style:                  # Section 5, cross-family numbers
+    script: code/scripts/mf.py gen --family <phi|qwen|granite|smol|olmo> --dataset nfcorpus; mf.py diag --dataset nfcorpus
+
+analysis:
+  table2_and_trends: code/scripts/analyze_c1.py
+  tables_1_4_5_and_filter_text: code/scripts/paper_numbers.py
+  all_table_values: code/scripts/table_values.py
+  data_samples_and_filters_p0_p1: code/scripts/analyze_e1e4.py
+  robustness_monot5_supervised: code/scripts/analyze_robustness.py
+  figure5_probe_stats: code/scripts/analyze_probe.py
+  figures: [code/scripts/make_figures.py, code/scripts/make_figures_f4p.py]

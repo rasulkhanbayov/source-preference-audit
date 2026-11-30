@@ -1,0 +1,44 @@
+== Table 1 (Contriever, seed 0, p = .5)
+  fiqa_llama      test pairs 1701 train pairs 10000 unseen 1422 seen H 144 seen L 135 test queries 648
+  nfcorpus_llama  test pairs 12334 train pairs 1816 unseen 6008 seen H 3130 seen L 3196 test queries 323
+  scifact_llama   test pairs 339 train pairs 2591 unseen 159 seen H 82 seen L 98 test queries 300
+
+== Table 2: shift on unseen pairs p=1 vs p=0 (sample 0), seeds +/-, mean nDCG@10 range over shares
+  fiqa_llama      contriever      -0.079±0.050 (0/3) nDCG 0.288-0.294 over 5 shares
+  fiqa_llama      e5unsup         +0.039±0.007 (3/0) nDCG 0.365-0.371 over 5 shares
+  fiqa_llama      contriever_cos  -0.016±0.020 (0/2) nDCG 0.296-0.301 over 2 shares
+  fiqa_llama      simcse          -0.015±0.012 (0/2) nDCG 0.203-0.208 over 2 shares
+  nfcorpus_llama  contriever      +0.011±0.041 (2/1) nDCG 0.316-0.323 over 5 shares
+  nfcorpus_llama  e5unsup         +0.123±0.011 (3/0) nDCG 0.354-0.362 over 5 shares
+  nfcorpus_llama  contriever_cos  +0.047±0.004 (3/0) nDCG 0.320-0.322 over 2 shares
+  nfcorpus_llama  simcse          +0.014±0.006 (1/0) nDCG 0.233-0.238 over 2 shares
+  scifact_llama   contriever      -0.042±0.042 (0/2) nDCG 0.650-0.658 over 5 shares
+  scifact_llama   e5unsup         -0.025±0.022 (0/0) nDCG 0.705-0.714 over 5 shares
+  nfcorpus_smol   contriever      -0.024±0.023 (0/1) nDCG 0.322-0.324 over 5 shares
+  nfcorpus_smol   e5unsup         +0.264±0.032 (3/0) nDCG 0.357-0.370 over 5 shares
+  scifact_smol    contriever      -0.040±0.065 (0/1) nDCG 0.652-0.662 over 5 shares
+  scifact_smol    e5unsup         +0.034±0.020 (0/0) nDCG 0.706-0.719 over 5 shares
+
+== Table 3: shift per sample of the training data
+  fiqa      contriever -0.079 (0/3) | -0.054 (0/3) | -0.083 (0/3)
+  fiqa      e5unsup    +0.039 (3/0) | +0.014 (0/0) | +0.038 (3/0)
+  nfcorpus  contriever +0.011 (2/1) | +0.028 (3/0) | -0.027 (0/3)
+  nfcorpus  e5unsup    +0.123 (3/0) | +0.139 (3/0) | +0.110 (3/0)
+
+== Table 4: corrected exposure C* at p=.5; human queries, LLM minus human positives (unseen)
+  fiqa_llama      contriever C* +0.005±0.006 (0/0) | human queries -0.104±0.043 (0/3)
+  fiqa_llama      e5unsup    C* +0.014±0.007 (0/0) | human queries -0.062±0.008 (0/3)
+  nfcorpus_llama  contriever C* +0.005±0.004 (0/0) | human queries +0.077±nan (0/0)
+  nfcorpus_llama  e5unsup    C* -0.005±0.011 (0/0) | human queries +0.077±nan (0/0)
+  scifact_llama   contriever C* +0.002±0.027 (0/0) | human queries -0.019±0.062 (0/1)
+  scifact_llama   e5unsup    C* +0.019±0.032 (0/0) | human queries -0.011±0.020 (0/0)
+  nfcorpus_smol   contriever C* +0.014±0.005 (1/0) | human queries none
+  nfcorpus_smol   e5unsup    C* -0.003±0.007 (0/0) | human queries none
+  scifact_smol    contriever C* -0.024±0.042 (0/0) | human queries none
+  scifact_smol    e5unsup    C* -0.049±0.011 (0/0) | human queries none
+
+== Table 5: round-trip filter minus no filter, p=.5, same seed, pairs unseen by both models
+  contriever nfcorpus  -0.042 (0/2) | -0.046 (0/2) | -0.008 (0/1)
+  contriever fiqa      -0.036 (0/2) | -0.117 (0/3) | +0.006 (0/0)
+  e5unsup    nfcorpus  -0.021 (0/2) | -0.010 (0/2) | -0.018 (0/2)
+  e5unsup    fiqa      -0.007 (0/0) | -0.037 (0/3) | -0.022 (0/2)

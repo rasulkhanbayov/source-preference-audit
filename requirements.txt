@@ -1,0 +1,13 @@
+# Python 3.12. Versions used for the paper (CUDA build of torch for GPU steps).
+torch==2.14.0
+vllm==0.34.0
+transformers==5.22.2
+sentence-transformers==6.3.0
+accelerate==1.16.0
+peft==0.22.0
+datasets==5.2.0
+huggingface_hub==2.4.0
+faiss-cpu==1.16.0
+numpy==2.3.5
+scipy==1.18.1
+matplotlib==3.11.2

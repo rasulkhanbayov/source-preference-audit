@@ -1,0 +1,12 @@
+Third-party material and data
+
+- code/scripts/make_figures_f4p.py adapts figure style conventions (axes, legends, bar and band encodings, export
+  settings) from figures4papers by Chen Liu (https://github.com/ChenLiu-1996/figures4papers), licensed CC BY-NC 4.0.
+  No code from that repository is copied. Non-commercial use only for anything derived from those conventions.
+- Corpora, queries and relevance labels come from the Cocktail benchmark (Dai et al., Findings of ACL 2024) and BEIR
+  (FiQA, NFCorpus, SciFact). Their original licenses apply. data/generated_queries/ contains only document IDs, the
+  synthetic queries we generated with Qwen2.5-3B-Instruct, and filter scores. It contains no document text.
+- Models: Qwen2.5-3B-Instruct, SmolLM2-1.7B-Instruct, Contriever, contriever-msmarco, E5-base-unsupervised,
+  e5-base-v2, unsupervised SimCSE, monoT5 (castorini/monot5-base-msmarco-10k), and for the shared-style analysis
+  Phi-3.5-mini-instruct, granite-3.1-2b-instruct and OLMo-2-0425-1B-Instruct. The Llama-2 rewrites come from Cocktail.
+  Their licenses apply to their use.
