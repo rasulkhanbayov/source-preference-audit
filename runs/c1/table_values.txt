@@ -25,7 +25,14 @@
   nfcorpus  contriever +0.011 (2/1) | +0.028 (3/0) | -0.027 (0/3)
   nfcorpus  e5unsup    +0.123 (3/0) | +0.139 (3/0) | +0.110 (3/0)
 
-== Table 4: corrected exposure C* at p=.5; human queries, LLM minus human positives (unseen)
+== Table 4: shift under other settings (FiQA unless NQ)
+  paper            contriever -0.079 (0/3) | e5unsup +0.039 (3/0)
+  1 epoch          contriever -0.064 (0/3) | e5unsup +0.040 (3/0)
+  6 epochs         contriever -0.070 (0/3) | e5unsup +0.034 (3/0)
+  Phi-3.5 queries  contriever -0.023 (0/2) | e5unsup -0.003 (0/0)
+  NQ               contriever -0.089 (0/3) | e5unsup -0.069 (0/3)
+
+== Table 5: corrected exposure C* at p=.5; human queries, LLM minus human positives (unseen)
   fiqa_llama      contriever C* +0.005±0.006 (0/0) | human queries -0.104±0.043 (0/3)
   fiqa_llama      e5unsup    C* +0.014±0.007 (0/0) | human queries -0.062±0.008 (0/3)
   nfcorpus_llama  contriever C* +0.005±0.004 (0/0) | human queries +0.077±nan (0/0)
@@ -37,7 +44,7 @@
   scifact_smol    contriever C* -0.024±0.042 (0/0) | human queries none
   scifact_smol    e5unsup    C* -0.049±0.011 (0/0) | human queries none
 
-== Table 5: round-trip filter minus no filter, p=.5, same seed, pairs unseen by both models
+== Table 6: round-trip filter minus no filter, p=.5, same seed, pairs unseen by both models
   contriever nfcorpus  -0.042 (0/2) | -0.046 (0/2) | -0.008 (0/1)
   contriever fiqa      -0.036 (0/2) | -0.117 (0/3) | +0.006 (0/0)
   e5unsup    nfcorpus  -0.021 (0/2) | -0.010 (0/2) | -0.018 (0/2)

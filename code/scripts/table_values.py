@@ -1,4 +1,4 @@
-"""Every value of Tables 1-5 of the paper, recomputed from runs/ (needs the per-pair score files).
+"""Every value of Tables 1-6 of the paper, recomputed from runs/ (needs the per-pair score files).
 
 One convention for all seed counts: "a/b" = seeds whose 95% query-bootstrap interval lies above / below zero.
 Means and standard deviations are over three training seeds.
@@ -71,8 +71,20 @@ def table3():
             print(f"  {ds:9s} {b:10s} " + " | ".join(cells))
 
 
+def table_general():
+    print("\n== Table 4: shift under other settings (FiQA unless NQ)")
+    for name, cond, suffix in (("paper", "fiqa_llama", ""), ("1 epoch", "fiqa_llama", "_ep1"), ("6 epochs", "fiqa_llama", "_ep6"),
+                               ("Phi-3.5 queries", "fiqa_llama_gphi", ""), ("NQ", "nq_llama", "")):
+        cells = []
+        for b in ("contriever", "e5unsup"):
+            cis = [paired_diff(pairs(cond, f"{b}_none_p1_s{s}{suffix}"), pairs(cond, f"{b}_none_p0_s{s}{suffix}"), "unseen")[:3]
+                   for s in SEEDS]
+            cells.append(f"{b} {np.mean([x[0] for x in cis]):+.3f} ({counts(cis)})")
+        print(f"  {name:16s} " + " | ".join(cells))
+
+
 def table4():
-    print("\n== Table 4: corrected exposure C* at p=.5; human queries, LLM minus human positives (unseen)")
+    print("\n== Table 5: corrected exposure C* at p=.5; human queries, LLM minus human positives (unseen)")
     for c in ("fiqa_llama", "nfcorpus_llama", "scifact_llama", "nfcorpus_smol", "scifact_smol"):
         for b in ("contriever", "e5unsup"):
             cs = [corrected_exposure(*(pairs(c, f"{b}_none_p{p}_s{s}") for p in ("0.5", "0", "1"))) for s in SEEDS]
@@ -88,7 +100,7 @@ def table4():
 
 
 def table5():
-    print("\n== Table 5: round-trip filter minus no filter, p=.5, same seed, pairs unseen by both models")
+    print("\n== Table 6: round-trip filter minus no filter, p=.5, same seed, pairs unseen by both models")
     for b in ("contriever", "e5unsup"):
         for ds in ("nfcorpus", "fiqa"):
             cells = []
@@ -107,5 +119,6 @@ if __name__ == "__main__":
     table1()
     table2()
     table3()
+    table_general()
     table4()
     table5()

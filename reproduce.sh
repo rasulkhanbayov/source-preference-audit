@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reproduce the paper end to end. Steps resume from saved outputs, so the script can be re-run after an interruption.
-# Time on one 16 GB GPU (RTX 2000 Ada class): about 2 GPU-days in total. See configs/experiments.yaml.
+# Time on one 16 GB GPU (RTX 2000 Ada class): about 3 GPU-days in total. See configs/experiments.yaml.
 #
 #   bash reproduce.sh analysis   # only re-run the analyses and figures from the released results (needs no GPU;
 #                                # extract per_pair_scores.tar.gz first for Tables 3 and 4)
@@ -35,7 +35,7 @@ all() {
   done
   run $PY $S/mf.py gen --dataset fiqa --family smol --n_docs 20000
 
-  # 2. Main grid and human-query control (Table 2, Table 4, Figure 3)
+  # 2. Main grid and human-query control (Table 2, Table 5)
   for base in contriever e5unsup; do
     for ds in fiqa nfcorpus scifact; do
       run $PY $S/c1.py train --dataset "$ds" --base "$base" --seeds 0 1 2
@@ -86,10 +86,25 @@ all() {
     run $PY $S/c1.py train --dataset fiqa --base "$base" --shares 0 1 --seeds 0 1 2
   done
 
-  # 5. Twin probe (Figure 4) and shared style across model families
+  # 4d. Generality and crossing extensions (Table 4, RQ3)
+  run $PY $S/c1.py gen --dataset nq --shares 0 1
+  for base in contriever e5unsup; do
+    run $PY $S/c1.py train --dataset nq --base "$base" --shares 0 1 --seeds 0 1 2
+    run $PY $S/c1.py cross --dataset nfcorpus --base "$base" --seeds 0 1 2
+    run $PY $S/c1.py cross --dataset fiqa --data_seed 1 --base "$base" --seeds 0 1 2
+    for ep in 1 6; do run $PY $S/c1.py train --dataset fiqa --epochs $ep --base "$base" --shares 0 1 --seeds 0 1 2; done
+  done
+  run $PY $S/c1.py gen --dataset fiqa --generator phi --shares 0 1
+  for base in contriever e5unsup; do
+    run $PY $S/c1.py train --dataset fiqa --generator phi --base "$base" --shares 0 1 --seeds 0 1 2
+    run $PY $S/c1.py cross --dataset fiqa --generator phi --base "$base" --seeds 0 1 2
+  done
+
+  # 5. Twin probe (Figure 3) and shared style across model families
   for ds in nfcorpus scifact fiqa; do run $PY $S/probe.py --dataset "$ds" --zero_shot --trained; done
   for fam in phi qwen granite smol olmo; do run $PY $S/mf.py gen --dataset nfcorpus --family "$fam"; done
   run $PY $S/mf.py diag --dataset nfcorpus
+  run $PY $S/meaning_check.py
 
   analysis
 }

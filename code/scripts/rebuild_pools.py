@@ -6,6 +6,7 @@ redistributed:
   llama_<ds>_pXXX.jsonl -> runs/dose/<ds>/gen_pXXX.jsonl      (text from the Cocktail human / Llama-2 versions)
   <ds>_smol_pXXX.jsonl  -> runs/c1/<ds>_smol/gen_pXXX.jsonl   (text from Cocktail human / SmolLM2 rewrites)
   llama_<ds>_d<k>_pXXX.jsonl -> runs/c1/<ds>_llama_d<k>/gen_pXXX.jsonl  (extra data samples, c1.py --data_seed k)
+  llama_<ds>_g<name>_pXXX.jsonl -> runs/c1/<ds>_llama_g<name>/gen_pXXX.jsonl  (other query generator, c1.py --generator)
 
 SmolLM2 rewrites are read from runs/mf/<ds>/rw2_smol.jsonl. If that file is missing, create it first with
     python code/scripts/mf.py gen --dataset <ds> --family smol --n_docs 0
@@ -27,7 +28,7 @@ SRC = os.path.join(ROOT, "data", "generated_queries")
 def rebuild(name):
     parts = name[:-len(".jsonl")].split("_")
     sample = ""
-    if parts[0] == "llama" and len(parts) == 4:  # llama_<ds>_d<k>_pXXX
+    if parts[0] == "llama" and len(parts) == 4:  # llama_<ds>_d<k>_pXXX or llama_<ds>_g<generator>_pXXX
         contam, ds_name, sample, p = parts
     elif parts[0] == "llama":  # llama_<ds>_pXXX
         contam, ds_name, p = parts

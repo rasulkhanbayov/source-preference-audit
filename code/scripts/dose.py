@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from synweb import data  # noqa: E402
 
 RUNS = os.path.join(os.path.dirname(__file__), "..", "..", "runs")
-POOL = {"scifact": 6000, "fiqa": 20000, "nfcorpus": 6000}
+POOL = {"scifact": 6000, "fiqa": 20000, "nfcorpus": 6000, "nq": 20000}
 SHARES = [0.0, 0.25, 0.5, 0.75, 1.0]
 METHODS = ["none", "rerank", "roundtrip", "twin_oracle", "twin"]
 # method -> (training mode, twin source). twin/twin_oracle are the first TWIN version (twin as extra positive).

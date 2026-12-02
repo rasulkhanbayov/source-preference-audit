@@ -39,12 +39,15 @@ BASES = {"contriever": ("facebook/contriever", {}), "e5unsup": ("intfloat/e5-bas
          "simcse": ("princeton-nlp/unsup-simcse-bert-base-uncased", {}),
          # Already-supervised starting points (MS MARCO fine-tuned), to test whether results carry over.
          "contriever_msmarco": ("facebook/contriever-msmarco", {}), "e5v2": ("intfloat/e5-base-v2", {})}
+GENERATORS = {"qwen": "Qwen/Qwen2.5-3B-Instruct", "phi": "microsoft/Phi-3.5-mini-instruct"}
 FILTERS = {"contriever": "facebook/contriever", "e5unsup": "intfloat/e5-base-unsupervised", "bm25": None}
 
 
 def odir(a):
     # Data seed k > 0 redraws the pool sample, the version draws u_d, the query sampling seed and the training half.
-    p = os.path.join(RUNS, f"{a.dataset}_{a.contam}" + (f"_d{a.data_seed}" if a.data_seed else ""))
+    # A generator other than Qwen2.5-3B gets its own folder (suffix _g<name>).
+    p = os.path.join(RUNS, f"{a.dataset}_{a.contam}" + (f"_d{a.data_seed}" if a.data_seed else "")
+                     + (f"_g{a.generator}" if a.generator != "qwen" else ""))
     os.makedirs(os.path.join(p, "pairs"), exist_ok=True)
     return p
 
@@ -60,7 +63,7 @@ def load_ds(a):
 
 
 def gen_path(a, p):
-    if a.contam == "llama" and not a.data_seed:
+    if a.contam == "llama" and not a.data_seed and a.generator == "qwen":
         return dose.gen_path(a.dataset, p)
     return os.path.join(odir(a), f"gen_p{int(p * 100):03d}.jsonl")
 
@@ -72,13 +75,14 @@ def stage_gen(a):
         path = gen_path(a, p)
         if os.path.exists(path):
             continue
-        if p == 0 and not a.data_seed:  # identical to the Llama-2 pool at p=0 (human docs only)
-            shutil.copy(dose.gen_path(a.dataset, 0.0), path)
+        reuse = dose.gen_path(a.dataset, 0.0)
+        if p == 0 and not a.data_seed and a.generator == "qwen" and path != reuse and os.path.exists(reuse):
+            shutil.copy(reuse, path)  # identical to the Llama-2 pool at p=0 (human docs only)
             continue
         source = "human" if p == 0 else "llm" if p == 1 else "mixed"
         docs = sample_docs(ds, dose.POOL[a.dataset], source=source, llm_share=p, seed=a.data_seed)
         t = time.time()
-        rows = generate_queries(docs, seed=a.data_seed)
+        rows = generate_queries(docs, model=GENERATORS[a.generator], seed=a.data_seed)
         print(f"[gen] {a.dataset}/{a.contam} p={p}: {len(rows)} queries in {time.time() - t:.0f}s", flush=True)
         data.write_jsonl(path, rows)
 
@@ -130,7 +134,9 @@ def run(a, ds, label, examples, seed, extra, res_path):
     model, kw = BASES[a.base]
     enc = Encoder(model, **kw)
     t = time.time()
-    train(enc, [{k: e[k] for k in ("query", "pos", "pos_is_human")} for e in examples], mode="none", seed=seed)
+    # Default: three epochs and at least 300 steps. Other epoch counts train exactly that many epochs (no step minimum).
+    steps = {} if a.epochs == 3 else {"epochs": a.epochs, "min_steps": 0}
+    train(enc, [{k: e[k] for k in ("query", "pos", "pos_is_human")} for e in examples], mode="none", seed=seed, **steps)
     exposure = {}
     for e in examples:
         exposure.setdefault(e["doc_id"], set()).add("h" if e["pos_is_human"] else "l")
@@ -161,7 +167,7 @@ def stage_train(a):
             rows = [r for r in rows if r["doc_id"] in ds.human]
             n = len(rows) // 2
             for method in a.methods:
-                label = f"{a.base}_{method}_p{p:g}_s{seed}"
+                label = f"{a.base}_{method}_p{p:g}_s{seed}" + (f"_ep{a.epochs}" if a.epochs != 3 else "")
                 if label in done:
                     continue
                 sel = select(a, rows, p, method, n)
@@ -240,5 +246,7 @@ if __name__ == "__main__":
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--methods", nargs="+", default=["none"])
     ap.add_argument("--data_seed", type=int, default=0, help="0 = the released pools; k > 0 = a fresh data sample")
+    ap.add_argument("--generator", choices=["qwen", "phi"], default="qwen", help="query generator")
+    ap.add_argument("--epochs", type=int, default=3, help="training epochs (3 = default with a 300-step minimum)")
     a = ap.parse_args()
     {"gen": stage_gen, "train": stage_train, "xion": stage_xion, "zs": stage_zs, "cross": stage_cross}[a.stage](a)

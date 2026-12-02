@@ -1,8 +1,8 @@
-"""Numbers for Tables 1, 4 and 5 and the filter paragraph of the paper, from runs/ (needs the per-pair score files).
+"""Numbers for Tables 1, 5 and 6 and the filter paragraph of the paper, from runs/ (needs the per-pair score files).
 
 Table 1: test-pair exposure split at p = .5 (Contriever, seed 0).
-Table 4: exposure contrast at p = .5 (raw and placebo-corrected; the corrected one is reported) and the human-query control (LLM- vs human-version positives) on unseen pairs.
-Table 5: change in PR_H from round-trip filtering vs no filter at p = .5, paired by seed, three seeds (c1.py runs),
+Table 5: exposure contrast at p = .5 (raw and placebo-corrected; the corrected one is reported) and the human-query control (LLM- vs human-version positives) on unseen pairs.
+Table 6: change in PR_H from round-trip filtering vs no filter at p = .5, paired by seed, three seeds (c1.py runs),
           on test pairs unseen by both models.
           An earlier one-seed pilot of the Contriever rows is in runs/c3 (pilot_c3.py --p2).
 Sec 3.1: near-copies of training documents among unseen test documents.
@@ -41,7 +41,7 @@ if __name__ == "__main__":
         print(f"  {c}: test pairs {r['n_pairs']}, unseen {r['n_unseen']}, seen as human {r.get('n_seen_human', 0)}, "
               f"seen as LLM {r.get('n_seen_llm', 0)}, train pairs {r['n_train']}")
 
-    print("\n== Table 4a (raw, not reported): exposure contrast at p=.5, mean±sd over seeds, seeds with CI excluding 0")
+    print("\n== Table 5a (raw, not reported): exposure contrast at p=.5, mean±sd over seeds, seeds with CI excluding 0")
     for c in CONDS:
         res = results(f"{RUNS}/c1/{c}/results.jsonl")
         for b in ("contriever", "e5unsup"):
@@ -49,7 +49,7 @@ if __name__ == "__main__":
             v = [x[0] for x in cs]
             print(f"  {c:15s} {b:10s} {np.mean(v):+.3f}±{np.std(v, ddof=1):.3f}  {sum(map(excl0, cs))}/{len(cs)}")
 
-    print("\n== Table 4a (reported): placebo-corrected exposure, C(p=.5) - mean of C(p=0), C(p=1) on the p=.5 split")
+    print("\n== Table 5a (reported): placebo-corrected exposure, C(p=.5) - mean of C(p=0), C(p=1) on the p=.5 split")
     print("   mean±sd over seeds, seeds with CI excluding 0, CI width range, per-seed values")
     for c in CONDS:
         for b in ("contriever", "e5unsup"):
@@ -63,7 +63,7 @@ if __name__ == "__main__":
                   f"width {min(x[2] - x[1] for x in out):.3f}-{max(x[2] - x[1] for x in out):.3f}  "
                   + " ".join(f"{x:+.3f}" for x in v))
 
-    print("\n== Table 4b: human queries, LLM- minus human-version positives, unseen pairs")
+    print("\n== Table 5b: human queries, LLM- minus human-version positives, unseen pairs")
     for c in ("fiqa_llama", "scifact_llama"):
         for b in ("contriever", "e5unsup"):
             out = []
@@ -77,7 +77,7 @@ if __name__ == "__main__":
             print(f"  {c:15s} {b:10s} {np.mean(v):+.3f}±{np.std(v, ddof=1):.3f}  "
                   f"{sum(1 for x in out if x[1] > 0 or x[2] < 0)}/{len(out)}")
 
-    print("\n== Table 5: round-trip filter minus no filter at p=.5, same seed (c1.py runs)")
+    print("\n== Table 6: round-trip filter minus no filter at p=.5, same seed (c1.py runs)")
     print("   on test pairs unseen by both models (a filter picks its own training documents from the whole pool)")
     print("   mean±sd over seeds, seeds with CI below / above 0, per-seed values")
     for b in ("contriever", "e5unsup"):

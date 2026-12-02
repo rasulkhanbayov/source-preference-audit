@@ -5,7 +5,8 @@
 3. Length: shift on unseen pairs within thirds of the LLM/human token-length ratio (Contriever tokenizer).
 4. monoT5 (rerank) filter at p = .5 vs no filter, same seed, pairs unseen by both models; LLM share kept.
 5. Supervised starting points (contriever-msmarco, e5-base-v2) on FiQA: zero-shot vs trained nDCG, shift p = 0 -> 1.
-6. Query/document crossing on FiQA: document part and query part of the shift on unseen pairs, in both contexts.
+6. Query/document crossing (FiQA samples 0 and 1, NFCorpus, FiQA with Phi-3.5 queries): document and query parts of the shift, both contexts.
+7. Generality: shift p = 0 -> 1 on NQ, with Phi-3.5-mini as query generator (FiQA), and with 1 or 6 epochs (FiQA).
 """
 import json
 import os
@@ -83,7 +84,8 @@ def length():
 
 def fmt(out):
     v = [x[0] for x in out]
-    return (f"{np.mean(v):+.3f}±{np.std(v, ddof=1):.3f} ({sum(x[1] > 0 for x in out)}+/{sum(x[2] < 0 for x in out)}- of "
+    sd = np.std(v, ddof=1) if len(v) > 1 else float("nan")
+    return (f"{np.mean(v):+.3f}±{sd:.3f} ({sum(x[1] > 0 for x in out)}+/{sum(x[2] < 0 for x in out)}- of "
             f"{len(out)})  " + " ".join(f"{x:+.3f}" for x in v))
 
 
@@ -120,9 +122,11 @@ def supervised_start():
               f"{np.mean([h[1] for h in hs]):.3f}")
 
 
-def crossing():
-    print("\n== 6. Query/document crossing on FiQA (unseen pairs; docL_qH = LLM docs with human-version queries)")
-    res = results("fiqa_llama")
+def crossing(cond="fiqa_llama"):
+    print(f"\n== 6. Query/document crossing on {cond} (unseen pairs; docL_qH = LLM docs with human-version queries)")
+    if not os.path.exists(os.path.join(RUNS, "c1", cond, "results.jsonl")):
+        return
+    res = results(cond)
     for b in MODELS:
         if f"{b}_cross_docL_qH_s0" not in res:
             continue
@@ -131,16 +135,37 @@ def crossing():
         for s in (0, 1, 2):
             if f"{b}_cross_docH_qL_s{s}" not in res:
                 continue
-            p0, p1 = pairs("fiqa_llama", f"{b}_none_p0_s{s}"), pairs("fiqa_llama", f"{b}_none_p1_s{s}")
-            lq, hq = pairs("fiqa_llama", f"{b}_cross_docL_qH_s{s}"), pairs("fiqa_llama", f"{b}_cross_docH_qL_s{s}")
+            p0, p1 = pairs(cond, f"{b}_none_p0_s{s}"), pairs(cond, f"{b}_none_p1_s{s}")
+            lq, hq = pairs(cond, f"{b}_cross_docL_qH_s{s}"), pairs(cond, f"{b}_cross_docH_qL_s{s}")
             for k, (a, c) in zip(parts, ((p1, p0), (lq, p0), (p1, hq), (hq, p0), (p1, lq))):
                 parts[k].append(paired_diff(a, c, "unseen")[:3])
         for k, out in parts.items():
             print(f"  {b:10s} {k:36s} {fmt(out)}")
 
 
+def generality():
+    print("\n== 7. Generality of the shift p = 0 -> 1 on unseen pairs")
+    for cond, suffix, name in (("nq_llama", "", "NQ"), ("fiqa_llama_gphi", "", "FiQA, Phi-3.5 generator"),
+                               ("fiqa_llama", "_ep1", "FiQA, 1 epoch"), ("fiqa_llama", "_ep6", "FiQA, 6 epochs")):
+        if not os.path.exists(os.path.join(RUNS, "c1", cond, "results.jsonl")):
+            continue
+        res = results(cond)
+        for b in MODELS:
+            out, nd, n_unseen = [], [], None
+            for s in (0, 1, 2):
+                l1, l0 = f"{b}_none_p1_s{s}{suffix}", f"{b}_none_p0_s{s}{suffix}"
+                if l1 in res and l0 in res:
+                    out.append(paired_diff(pairs(cond, l1), pairs(cond, l0), "unseen")[:3])
+                    nd += [res[l0]["ndcg@10_human_corpus"], res[l1]["ndcg@10_human_corpus"]]
+                    n_unseen = res[l0]["n_unseen"]
+            if out:
+                print(f"  {name:26s} {b:10s} shift {fmt(out)} | nDCG {np.mean(nd):.3f} | unseen pairs {n_unseen}")
+
+
 if __name__ == "__main__":
-    crossing()
+    for c in ("fiqa_llama", "fiqa_llama_d1", "nfcorpus_llama", "fiqa_llama_gphi"):
+        crossing(c)
+    generality()
     sanity_and_metrics()
     length()
     rerank_filter()
